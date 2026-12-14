@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Badminton Arena</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- HUD Atas -->
+    <header id="hud-top" class="hud-top hidden" aria-label="Papan Skor dan Kontrol Pertandingan">
+      <div class="score-cluster">
+        <div class="score-card player-card" id="card-player">
+          <span class="badge-serve" id="serve-player" title="Giliran Servis">SERVIS</span>
+          <span class="player-label">PEMAIN</span>
+          <strong class="score-num" id="score-player">0</strong>
+        </div>
+
+        <div class="match-meta">
+          <span class="level-pill" id="hud-level">Easy</span>
+          <span class="target-pill">11 Poin</span>
+        </div>
+
+        <div class="score-card bot-card" id="card-bot">
+          <span class="badge-serve hidden" id="serve-bot" title="Giliran Servis">SERVIS</span>
+          <span class="player-label">BOT</span>
+          <strong class="score-num" id="score-bot">0</strong>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button type="button" id="btn-fx" class="icon-btn" aria-pressed="true" title="Mode Efek Visual">
+          FX: Penuh
+        </button>
+        <button type="button" id="btn-sound" class="icon-btn" aria-pressed="true" title="Suara Game">
+          Suara: Nyala
+        </button>
+        <button type="button" id="btn-pause" class="icon-btn pause-btn" aria-label="Jeda Pertandingan">
+          Jeda
+        </button>
+      </div>
+    </header>
+
+    <!-- Area Arena Canvas -->
+    <main id="arena-stage" class="arena-stage">
+      <canvas id="game-canvas" aria-label="Lapangan Badminton Arena"></canvas>
+
+      <!-- Banner Status Reli & Umpan Balik -->
+      <div id="status-banner" class="status-banner hidden" aria-live="polite"></div>
+      <div id="timing-toast" class="timing-toast hidden" aria-live="polite"></div>
+      <div id="desktop-hint" class="desktop-hint hidden">
+        A/D atau Panah: Gerak | Klik Lapangan: Pukul/Servis | Spasi: Lompat Smash | Esc: Jeda
+      </div>
+
+      <!-- Menu Utama -->
+      <section id="screen-menu" class="overlay-panel" role="dialog" aria-labelledby="game-title">
+        <div class="panel-card menu-card">
+          <div class="title-block">
+            <span class="eyebrow">ARCADE COURT PERSPECTIVE</span>
+            <h1 id="game-title">Badminton Arena</h1>
+            <p class="subtitle">Pertandingan tunggal 11 poin (deuce hingga 15). Kendalikan posisi horizontal, atur timing ayunan, dan manfaatkan lompat smash.</p>
+          </div>
+
+          <div class="difficulty-group" role="radiogroup" aria-label="Pilih Tingkat Kesulitan">
+            <span class="group-label">Tingkat Kesulitan Lawan</span>
+            <div class="difficulty-buttons">
+              <button type="button" class="diff-btn active" data-level="Easy" aria-checked="true">
+                <strong>Easy</strong>
+                <small>Tempo santai, bola tinggi</small>
+              </button>
+              <button type="button" class="diff-btn" data-level="Medium" aria-checked="false">
+                <strong>Medium</strong>
+                <small>Penempatan sudut &amp; smash</small>
+              </button>
+              <button type="button" class="diff-btn" data-level="Hard" aria-checked="false">
+                <strong>Hard</strong>
+                <small>Reaksi cepat &amp; agresif</small>
+              </button>
+            </div>
+          </div>
+
+          <div class="controls-guide">
+            <h2>Cara Bermain &amp; Kontrol</h2>
+            <ul>
+              <li><strong>Gerak Kiri / Kanan:</strong> Tombol <kbd>A</kbd>/<kbd>D</kbd>, <kbd>&larr;</kbd>/<kbd>&rarr;</kbd>, atau tombol arah di layar sentuh.</li>
+              <li><strong>Bantuan Kedalaman:</strong> Karakter otomatis melangkah maju atau mundur secara halus mengikuti perkiraan jatuhnya kok di area sendiri.</li>
+              <li><strong>Arah Pukulan:</strong> Tahan kiri atau kanan saat raket menyentuh kok untuk mengarahkan bola ke sisi lawan. Tanpa arah, kok menuju area tengah aman.</li>
+              <li><strong>Pukul Biasa / Servis:</strong> Klik kiri di area lapangan atau tekan tombol <strong>Pukul / Servis</strong>.</li>
+              <li><strong>Lompat Smash:</strong> Tekan <kbd>Spasi</kbd> atau tombol <strong>Smash</strong> saat kok berada tinggi di jangkauan udara.</li>
+            </ul>
+          </div>
+
+          <div class="menu-footer">
+            <button type="button" id="btn-start" class="primary-btn">Mulai Pertandingan</button>
+            <div class="menu-toggles">
+              <button type="button" id="btn-menu-sound" class="secondary-btn">Suara: Nyala</button>
+              <button type="button" id="btn-menu-fx" class="secondary-btn">Efek: Penuh</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Overlay Jeda -->
+      <section id="screen-pause" class="overlay-panel hidden" role="dialog" aria-labelledby="pause-title">
+        <div class="panel-card compact-card">
+          <h2 id="pause-title">Pertandingan Dijeda</h2>
+          <p id="pause-reason" class="muted-text">Reli dihentikan sementara.</p>
+          <div class="stack-actions">
+            <button type="button" id="btn-resume" class="primary-btn">Lanjutkan</button>
+            <button type="button" id="btn-restart-pause" class="secondary-btn">Ulangi Pertandingan</button>
+            <button type="button" id="btn-menu-pause" class="secondary-btn">Menu Utama</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Overlay Hasil Akhir -->
+      <section id="screen-result" class="overlay-panel hidden" role="dialog" aria-labelledby="result-title">
+        <div class="panel-card compact-card">
+          <span class="eyebrow" id="result-level-badge">Level: Easy</span>
+          <h2 id="result-title">Kamu Menang!</h2>
+          <div class="final-score-box">
+            <div>
+              <span>Pemain</span>
+              <strong id="final-player-score">11</strong>
+            </div>
+            <span class="score-sep">-</span>
+            <div>
+              <span>Bot</span>
+              <strong id="final-bot-score">7</strong>
+            </div>
+          </div>
+          <p id="result-summary" class="muted-text">Pertandingan selesai.</p>
+          <div class="stack-actions">
+            <button type="button" id="btn-play-again" class="primary-btn">Main Lagi</button>
+            <button type="button" id="btn-result-menu" class="secondary-btn">Menu Utama</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Kontrol Sentuh HP / Tablet / Layar Hibrida -->
+    <footer id="touch-controls" class="touch-controls hidden" aria-label="Kontrol Layar Sentuh">
+      <div class="touch-cluster touch-left">
+        <button type="button" id="touch-left" class="touch-btn dir-btn" aria-label="Gerak Kiri">
+          <span aria-hidden="true">&#9664;</span>
+          <small>Kiri</small>
+        </button>
+        <button type="button" id="touch-right" class="touch-btn dir-btn" aria-label="Gerak Kanan">
+          <span aria-hidden="true">&#9654;</span>
+          <small>Kanan</small>
+        </button>
+      </div>
+
+      <div class="touch-cluster touch-right">
+        <button type="button" id="touch-smash" class="touch-btn smash-btn" aria-label="Lompat Smash">
+          <strong>Smash</strong>
+          <small>Lompat</small>
+        </button>
+        <button type="button" id="touch-hit" class="touch-btn hit-btn" aria-label="Pukul atau Servis">
+          <strong id="touch-hit-label">Servis</strong>
+          <small id="touch-hit-sub">Raket</small>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
